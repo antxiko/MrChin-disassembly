@@ -1,0 +1,10 @@
+# Puntos de entrada que el trazado NO puede deducir solo.
+0x8010   # INIT
+0x8E24   # gancho H.TIMI: INIT copia en 0xFD9F el jp de 0x8F2E
+!tabla 0x80BC 2    # tabla detras del call 0x9434 de 0x80B9: modo
+!tabla 0x80C6 4    # tabla detras del call 0x9434 de 0x80C3: pasos de la portada
+!tabla 0x80D4 4    # tabla detras del call 0x9434 de 0x80D1: pasos de la demostracion
+!tabla 0x80E2 8    # tabla detras del call 0x9434 de 0x80DF: pasos de la partida
+!tabla 0x8105 3    # tabla detras del call 0x9434 de 0x8102: entrada en escena
+!tabla 0x8111 4    # tabla detras del call 0x9434 de 0x810E: fin de ronda
+!tabla 0x9E77 10   # tabla de ordenes de la musica, la lee 0x9E8B

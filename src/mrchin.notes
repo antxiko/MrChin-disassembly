@@ -1,0 +1,1765 @@
+D 0x8000 0x8010 cabecera  "AB", la direccion de INIT (0x8010) y doce ceros
+B 0x8010 ===== ARRANQUE =====
+L 0x8010 arranque  INIT: suma la ROM, saca dibujos y sprites y se queda en el bucle. No vuelve a la BIOS
+C 0x8010 sin interrupcion del VDP mientras prepara
+C 0x8013 RAM, gancho, sonido, SCREEN 2 y letras; vuelve con A = 0
+C 0x8016 desde el primer byte de la ROM
+L 0x8019 suma_rom  Suma los 8.192 bytes
+C 0x801B la suma, a salvo
+C 0x801D 0xA000: el final?
+C 0x8020 recupera la suma
+C 0x8021 sigue sumando
+C 0x8023 da cero: la ROM esta bien
+C 0x8026 si no, diez pitidos
+L 0x8028 pita
+C 0x8029 BEEP
+C 0x802D una pausa: de 0x8000 a cero
+L 0x8030 pita_espera
+C 0x8035 otro. Despues arranca igual, con la ROM mal y todo
+L 0x8037 rom_bien
+C 0x8037 las casillas propias
+C 0x803A bufer en RAM
+C 0x803E 89 casillas, de la 0x60 a la 0xB8
+C 0x8041 las 16 ultimas de esa misma ristra: los platos
+C 0x8045 otra vez: de la 0xB9 a la 0xC8
+C 0x8049 y otra: de la 0xC9 a la 0xD8. Tres juegos de platos con un solo dibujo
+C 0x804D 121 casillas por 8 bytes
+C 0x8052 desde la casilla 0x60
+C 0x8055 en los tres tercios de la pantalla
+C 0x805A los colores de las mismas casillas
+C 0x8063 tabla de colores, casilla 0x60
+C 0x8069 en los tres tercios
+C 0x806E los sprites
+C 0x8071 a RAM
+C 0x8075 tabla de sprites
+C 0x8078 36 sprites de 16x16
+C 0x807B a la VRAM
+C 0x807E las variables, a cero
+C 0x8081 los sprites, tal como los dejo CLRSPR
+C 0x8084 a la copia en RAM
+C 0x8087 cinco fichas de cuatro bytes
+C 0x808C azul oscuro
+C 0x808E el segundo sprite del jugador
+C 0x8091 el dibujo del plato
+C 0x8093 el tercero: el plato que lleva encima
+C 0x8096 el record inicial y los arcos de los saltos
+C 0x8099 a su sitio
+C 0x809F nadie ha pulsado un disparo todavia
+L 0x80A4 bucle  Una vuelta por cuadro: abre la interrupcion, espera a que pase y hace un paso
+C 0x80A5 espera a la interrupcion
+C 0x80A8 la abre: la propia interrupcion la cierra al entrar
+L 0x80AB espera_cuadro
+C 0x80AE todavia no
+C 0x80B1 un paso de lo que toque
+C 0x80B4 sin fin
+B 0x80B6 ===== EL REPARTO =====
+L 0x80B6 paso  Reparte segun 0xEA40: 0 portada y demostracion, 1 partida. Cada tabla va detras de su `call elige`
+C 0x80B9 elige no vuelve aqui: salta a la rutina de la tabla
+D 0x80BC 0x80C0 tabla_paso  0: antes de la partida; 1: en la partida
+L 0x80C0 antes  Segun 0xEA41: prepara la portada, la dibuja, espera, demostracion
+C 0x80C3 la tabla va detras
+D 0x80C6 0x80CE tabla_antes  prepara, dibuja, espera al jugador y demostracion
+L 0x80CE demostracion  Segun 0xEA42
+C 0x80D1 la tabla va detras
+D 0x80D4 0x80DC tabla_demo  prepara la ronda, la pone, la juega y acaba
+L 0x80DC partida  Segun 0xEA42, los ocho pasos de una ronda
+C 0x80DF la tabla va detras
+D 0x80E2 0x80F2 tabla_partida  prepara, READY!, pone la pantalla, entra Mr. Chin, arranca la musica, juega, fin de ronda y espera
+L 0x80F2 entra  El jugador entra por la derecha y saluda, al compas de la musica
+C 0x80F5 la ficha de quien juega
+C 0x80FB le toca?
+C 0x80FE todavia no
+C 0x80FF en que punto de la entrada va
+C 0x8102 la tabla va detras
+D 0x8105 0x810B tabla_entra  anda, mira y arranca
+L 0x810B fin_ronda  Segun 0xEA44
+C 0x810E la tabla va detras
+D 0x8111 0x8119 tabla_fin  guarda y cuenta, premio, vuelve tras morir y fin de la partida
+B 0x8119 ===== LA PORTADA =====
+L 0x8119 prepara_portada  Copia 37 bytes: el reloj, el recorrido del marco, la ristra del suelo y la demostracion
+C 0x811C desde 0xEA76
+C 0x8124 siguiente paso
+L 0x8126 dibuja_marco  Pone una casilla del marco cada dos cuadros y, al cerrarlo, el resto de la portada
+C 0x8126 espera su reloj
+C 0x8129 dos cuadros para la siguiente
+C 0x812B donde va
+C 0x812E el tramo que recorre
+C 0x8132 la casilla del marco
+C 0x8134 la pone
+C 0x8138 el paso: +1, +32, -1 o -32
+C 0x813D la siguiente
+C 0x8141 quedan casillas en este tramo?
+C 0x8143 si
+C 0x8145 el tramo siguiente
+C 0x8146 un 1: el marco esta cerrado
+C 0x8149 si no, sigue con el
+L 0x814D pinta_portada
+C 0x814D MR. CHIN, 18 por 3 casillas
+C 0x8150 fila 6, columna 7
+C 0x8156 un rectangulo
+C 0x8159 (C) HAL 1984
+C 0x815E HL queda en el texto siguiente
+C 0x8161 BY T.GOTO
+C 0x8168 N.YAMAMURA
+C 0x816F la flecha y 1 PLAYER
+C 0x8175 2 PLAYERS
+C 0x817D el reloj de 16 bits queda en 0x0200: 512 cuadros
+L 0x8180 sigue_antes  Pasa al paso siguiente de antes de la partida
+L 0x8185 espera_jugador  Menu; a los 512 cuadros sin pulsar nada, la demostracion
+C 0x8185 donde estan las dos lineas del menu
+C 0x8188 mira los mandos
+C 0x818B el reloj
+C 0x8191 queda tiempo
+C 0x8193 marcadores nuevos y pantalla limpia
+C 0x8196 a la demostracion
+L 0x8198 guarda_reloj
+B 0x819C ===== LA DEMOSTRACION =====
+L 0x819C demo_prepara  Una ronda normal, sin el suelo de arriba
+C 0x819C prepara la ronda 1
+C 0x819F el suelo mas alto
+C 0x81A2 a cero, 96 casillas
+L 0x81A7 demo_pone  Pone la pantalla, el menu encima y el guion
+C 0x81A7 la pantalla
+C 0x81AA la flecha y 1 PLAYER
+C 0x81AD en la fila 3
+C 0x81B5 2 PLAYERS
+C 0x81BC la ficha del jugador
+C 0x81BF empieza en y = 0x9F, x = 0x88
+C 0x81C4 parado y en su sitio, sin entrada
+C 0x81C6 el guion de los mandos
+C 0x81C9 72 parejas
+C 0x81CB a RAM: las cuentas se gastan
+C 0x81CE el lanzador, apagado de momento
+C 0x81D1 el record
+L 0x81D4 demo_juega  Juega con el guion en vez de con los mandos
+C 0x81D4 los mandos
+C 0x81D8 los de verdad, a salvo
+C 0x81DA por donde va el guion
+C 0x81DE lo que toca pulsar
+C 0x81E0 cuantos cuadros mas
+C 0x81E3 la pareja siguiente
+L 0x81E7 demo_sigue
+C 0x81E7 el juego de siempre
+C 0x81EC platos puestos
+C 0x81EF al decimo
+C 0x81F3 al decimotercero
+C 0x81F7 se acaba
+L 0x81FA demo_lanzador
+C 0x81FA sale el lanzador
+L 0x81FF demo_mandos
+C 0x81FF devuelve los mandos de verdad
+C 0x8200 el menu de la fila 3
+C 0x8203 un disparo empieza la partida
+B 0x8206 ===== PREPARAR LA RONDA =====
+L 0x8206 prepara_ronda  Rehace jugador, postes y suelos para la ronda en curso
+C 0x820F la ficha del jugador
+C 0x8212 y la del sitio donde esta
+C 0x8216 entre la ficha y los postes hay 0x50 bytes
+C 0x821B las 21 fichas de los postes
+C 0x821F el cuarto poste de abajo
+C 0x8223 es el que tiene mas cerca
+C 0x8229 la ronda
+L 0x822C ronda_ciclo  De la 10 en adelante repite de la 3 a la 9
+C 0x822E de 1 a 9
+C 0x8230 siete menos
+L 0x8234 ronda_da
+C 0x8235 que huecos y que prisa
+C 0x8238 tres bytes por ronda
+C 0x8241 el tercer byte, para luego
+C 0x8242 la ficha de los huecos del suelo
+C 0x8248 a su sitio
+C 0x824C la casilla del suelo de este grupo de rondas
+C 0x824D dentro de la ristra que dibuja los suelos
+C 0x8251 cada cuanto sale el lanzador
+C 0x8253 la ristra de un suelo, en RAM
+C 0x8256 en la pantalla guardada
+C 0x825C tres suelos
+L 0x825E pone_suelo
+C 0x8266 siete filas mas abajo
+C 0x826D los siete postes de abajo
+C 0x8270 en marcha
+C 0x8273 siguiente paso
+L 0x8276 prepara_listo  "PLAYER ONE" o "PLAYER TWO", y READY!
+C 0x8276 quien juega
+C 0x8279 READY!
+C 0x827C fila 13, columna 14
+L 0x8284 espera_dos  Dos segundos antes del paso siguiente
+C 0x8286 120 cuadros
+L 0x828C pone_ronda
+C 0x828C cuando acabe la espera
+L 0x828F pone_pantalla  Vuelca la pantalla guardada y pone marcadores, lanzador y objetos
+C 0x828F la pantalla guardada de quien juega
+C 0x8295 desde la fila 2
+C 0x8298 673 casillas
+C 0x829E el lanzador y las tres cosas que caen o ruedan
+C 0x82AA a su sitio
+C 0x82AD cada cuanto sale el lanzador en esta ronda
+C 0x82B0 a su ficha
+C 0x82B3 "HI-"
+C 0x82B9 arriba, columna 22
+C 0x82BC demostracion?
+C 0x82C0 sin marcadores
+C 0x82C2 "1P-" o "2P-"
+C 0x82C5 el otro
+C 0x82C9 lo mismo
+C 0x82CC vuelve a quien jugaba
+C 0x82CF "ROUND"
+C 0x82D2 abajo, columna 22
+C 0x82DA las vidas de reserva
+C 0x82DD del contador de vidas a las cifras de la ronda
+C 0x82E2 las cifras, sin el cero de la izquierda
+C 0x82E5 la ronda
+L 0x82EE pone_premio
+C 0x82EE el premio, a cero
+C 0x82F1 "0000"
+C 0x82F7 el jugador, en marcha
+C 0x82FA entra por el borde?
+C 0x82FE no: sigue con una ronda empezada
+C 0x8300 si: espera dos segundos y entra
+L 0x8306 sin_entrada
+C 0x8306 se salta la entrada
+L 0x8309 fin_pone
+L 0x830C arranca_musica
+C 0x830C la espera
+C 0x830F la melodia de la partida, sin fin
+C 0x8315 a jugar
+B 0x8318 ===== EL JUEGO, CUADRO A CUADRO =====
+L 0x8318 juega  Un cuadro mira al jugador y el siguiente, los objetos: leer la VRAM cuesta. Luego, huecos, platos y lanzador
+C 0x8318 el turno
+C 0x831B cuadro par o impar?
+C 0x831D impar: los choques
+C 0x8320 el jugador
+C 0x8329 muerto?
+C 0x832D no se mira nada
+C 0x8331 las seis casillas que tiene detras, a su ficha
+C 0x8335 el poste mas cercano: donde estaba
+C 0x8339 que hace
+C 0x833D anda por el suelo
+C 0x833F o salta: se mueve de lado
+C 0x8341 si no, de arriba abajo
+L 0x8343 mira_lado
+C 0x8344 la x
+C 0x8347 menos la del poste
+C 0x8348 32 puntos entre postes
+C 0x834A 16 bytes entre fichas
+C 0x834F va hacia la derecha
+C 0x8351 hacia la izquierda
+L 0x8358 lado_cerca
+C 0x8358 a menos de 24?
+C 0x835A sigue siendo el mismo
+L 0x835E mira_alto
+C 0x835E la y
+C 0x8361 menos la de la fila
+C 0x8362 56 puntos entre filas
+C 0x8364 siete fichas atras
+C 0x8369 baja
+C 0x836B sube
+L 0x8372 alto_cerca
+C 0x8372 a menos de 40?
+L 0x8376 cambia_poste
+C 0x8376 el poste nuevo
+C 0x8379 y su ficha
+L 0x8386 mira_tarima
+C 0x8386 las casillas de su izquierda y su derecha
+C 0x8389 0x61: la tarima de los extremos
+C 0x838D no es
+C 0x8394 cuatro puntos arriba: subido a la tarima
+C 0x839A lleva plato?
+C 0x839E si: nada
+C 0x83A0 de que color
+C 0x83A5 cuatro casos para tres colores
+C 0x83A9 el cuarto cuenta como el primero
+L 0x83AA color_plato
+C 0x83AD 7, 10 o 13
+C 0x83B3 se lo queda
+L 0x83B8 baja_tarima
+C 0x83BA 0x62: el suelo
+C 0x83BB que hay debajo
+C 0x83BC suelo o mas
+L 0x83C4 pisa_suelo
+C 0x83C4 cuatro puntos abajo, si estaba subido
+L 0x83CA mira_premio
+C 0x83CB el premio?
+C 0x83CC en una de las dos
+L 0x83D6 coge_premio
+C 0x83D6 500 puntos
+C 0x83DE avisa: hay que borrarlo
+C 0x83E1 en que fila esta
+C 0x83E8 sus siete postes
+C 0x83EA todos con cuerda
+L 0x83ED mira_lanzador
+C 0x83ED las casillas de la cabeza
+C 0x83F0 de 0x6C a 0x85: el lanzador
+L 0x83F8 mira_lanzador_2
+L 0x8403 toca_lanzador
+C 0x8403 lo echa
+L 0x8406 mira_suelo
+C 0x8406 anda?
+C 0x840C cae?
+C 0x8410 para que el cuadro siguiente vuelva a ser suyo
+C 0x8413 que tiene debajo
+C 0x8416 0x62, 0x63 o 0x64: suelo
+C 0x841E el golpe
+C 0x8424 muerto
+C 0x8427 127 cuadros quieto
+L 0x842D mira_poste
+C 0x842D tres filas de poste detras?
+C 0x8430 no
+C 0x8432 se agarra
+C 0x8439 de espaldas
+L 0x843F mira_hueco
+C 0x8442 lo que hay debajo
+C 0x8446 dos casillas vacias?
+C 0x844E no
+C 0x8450 se centra en el hueco
+C 0x8453 y se cae
+C 0x8456 la rueda
+C 0x8456 la rueda
+C 0x845B en marcha?
+C 0x8462 entrando por el borde
+C 0x8469 las seis casillas de detras
+C 0x8473 las dos de debajo
+C 0x8474 poste?
+C 0x847A compara
+C 0x847D cae o bota
+C 0x8481 que hace
+C 0x8485 ya cae
+C 0x8488 dos casillas vacias?
+C 0x8490 cae por el hueco
+L 0x8496 mira_choques  Cuadro impar: el jugador contra el plato, la rueda y el cuchillo
+C 0x8496 el plato que cae
+C 0x849F en marcha?
+C 0x84A3 las seis casillas de detras
+C 0x84AD toca al jugador?
+C 0x84B0 su sprite
+C 0x84B3 no
+C 0x84B5 lleva un plato?
+C 0x84B9 si: se rompe en la cabeza
+C 0x84BB 200 puntos
+C 0x84C1 se lo queda, con su color
+C 0x84C7 el plato desaparece
+L 0x84CC plato_suelo
+C 0x84CD 0x65 o mas: todavia no es el suelo
+L 0x84D1 plato_roto  Un plato roto cuesta una vida
+C 0x84D3 el dibujo de los trozos
+C 0x84D5 deja de caer
+C 0x84D8 el ruido
+L 0x84E0 mira_rueda
+C 0x84E0 la rueda
+C 0x84E5 toca al jugador?
+C 0x84EA su sprite
+L 0x84EF mira_cuchillo
+C 0x84EF el cuchillo
+C 0x84F4 toca al jugador?
+C 0x84F9 a que altura va
+C 0x84FC bajo: le da siempre
+C 0x8500 agachado?
+C 0x8503 el alto le pasa por encima
+L 0x8507 le_da
+L 0x850A le_da_y_cae
+C 0x850A desaparece
+C 0x850D el golpe
+L 0x8513 cae  El jugador cae hasta el suelo
+C 0x851C cae: estado 4
+C 0x8522 cuadrado en su fila
+C 0x852A el dibujo de caer
+L 0x8531 mueve_huecos  Los huecos del suelo corren: el de arriba a la derecha y el del medio a la izquierda
+C 0x8531 cambia el turno
+C 0x8534 la ficha de los huecos
+C 0x853D el jugador, muerto?
+C 0x8543 ha cogido el premio?
+C 0x8547 si: lo borra
+C 0x8549 toca moverse?
+C 0x854E el hueco de arriba
+C 0x8551 sitios 0 a 5, hacia delante
+C 0x8554 tapa uno y abre el siguiente
+C 0x855A el del medio
+C 0x855D sitios 11 a 6, hacia atras
+C 0x8566 hay premios en esta ronda?
+C 0x856C el hueco del medio ha dado la vuelta?
+C 0x856D no: quita el que hubiera
+C 0x856F sitio al azar
+C 0x8574 en el hueco de arriba no
+C 0x8579 ni en el del medio
+C 0x857E la casilla del premio
+C 0x8580 lo pone
+L 0x8583 quita_premio
+C 0x8583 el sitio nuevo, a salvo
+C 0x8584 el de antes
+C 0x8587 vacio
+C 0x858D recuerda el nuevo
+C 0x8590 ya no hay aviso
+L 0x8594 mueve_platos  Una de las tres filas de postes por cuadro
+C 0x8594 la fila que toca
+C 0x8597 siete postes
+L 0x8599 un_plato
+C 0x8599 hay poste?
+C 0x85A0 dibujado?
+C 0x85A4 no: la fila esta por estrenar
+C 0x85A8 1: quieto en su sitio
+C 0x85A9 2: subiendo de fila
+L 0x85AC gasta_cuerda
+C 0x85AC tiene plato?
+C 0x85B3 la cuerda que le queda
+C 0x85B9 un punto menos
+C 0x85BC se cae
+C 0x85BE la guarda
+C 0x85C4 el dibujo segun la cuerda
+C 0x85C9 la parte alta de la cuerda
+C 0x85CA 0x500 o mas: gira firme
+C 0x85CF 0x200 o mas: se inclina
+C 0x85D3 menos: a punto de caer
+L 0x85D4 da_dibujo
+C 0x85D8 cuatro dibujos por vaiven
+C 0x85DB cual toca
+C 0x85E3 el color
+C 0x85E6 7, 10 y 13 dan 1, 2 y 3
+C 0x85EA 0, 1 o 2
+C 0x85EB seis dibujos por color
+C 0x85F2 el dibujo
+C 0x85F6 el siguiente
+C 0x85FA cuatro y vuelta
+L 0x85FD guarda_giro
+L 0x8603 plato_cae
+C 0x8603 ya cae otro?
+C 0x8609 solo puede caer uno a la vez
+C 0x860D espera con la cuerda a uno
+L 0x8612 suelta_plato
+C 0x8612 en marcha
+C 0x8614 de casilla a puntos
+C 0x861C la y
+C 0x861E la x
+C 0x8621 su color
+C 0x8625 el poste, sin plato
+C 0x862C platos puestos
+C 0x8632 uno menos
+L 0x8635 sube_poste  El poste y su plato suben siete casillas, hasta la fila de arriba
+C 0x8635 toca?
+C 0x863A bufer
+C 0x863D donde esta
+C 0x8640 lee tres filas de dos casillas
+C 0x8643 una fila mas arriba
+C 0x8647 su sitio nuevo
+C 0x864E las pone una fila mas arriba
+C 0x8651 cuantas lleva
+C 0x8657 siete?
+C 0x865F quieto
+C 0x8668 la ficha de la fila de arriba
+C 0x866F se copia alli
+C 0x8672 y la de abajo se borra
+C 0x8677 cuantas filas van abiertas
+C 0x867E los postes del segundo piso
+C 0x8681 la primera vez
+C 0x8684 los del tercero
+L 0x8687 abre_piso
+C 0x8687 aparecen los siete
+L 0x868A sigue_cuerda
+L 0x868D saca_poste
+L 0x868E otro_poste
+C 0x868E el siguiente
+C 0x8697 el plato que cae
+C 0x86A0 en marcha y le toca?
+C 0x86A5 ocho puntos abajo
+C 0x86AB su sprite
+L 0x86B1 mueve_rueda
+C 0x86B1 la rueda
+C 0x86B6 le toca?
+C 0x86BB que hace
+C 0x86BF 1: cae
+C 0x86C2 2: bota
+C 0x86C4 0: rueda. Hacia donde
+C 0x86C8 dos puntos a la derecha
+C 0x86CD o a la izquierda
+L 0x86D1 rueda_cae
+C 0x86D1 ocho puntos abajo
+L 0x86D6 rueda_bota
+C 0x86D6 el arco del salto, el mismo que el del jugador
+L 0x86DB rueda_anda
+C 0x86DB sus cuatro dibujos
+C 0x86E3 se ha ido por el borde?
+L 0x86E6 rueda_sprite
+C 0x86E6 su sprite
+L 0x86EC mueve_cuchillo
+C 0x86EC el cuchillo
+C 0x86F1 le toca?
+C 0x86F6 hacia donde
+C 0x86FA hacia la derecha
+C 0x8701 hacia la izquierda
+L 0x8705 cuchillo_anda
+C 0x870B se ha ido?
+C 0x870E su sprite
+L 0x8714 mueve_lanzador  El lanzador se asoma por un lado, tira algo y se esconde
+C 0x8714 su ficha
+C 0x871D el jugador, muerto?
+C 0x8721 se esconde
+C 0x8724 lo han tocado?
+C 0x872A una vez
+L 0x8730 lanzador_toca
+C 0x8730 le toca?
+C 0x8736 en que paso va
+C 0x873A 1: ya esta asomado
+C 0x873D 2: ya ha tirado
+C 0x873F demostracion?
+C 0x8745 siempre el sitio 2
+L 0x8748 sitio_al_azar
+C 0x874D seis sitios
+C 0x874F uno cualquiera
+C 0x8751 si salio de 6 a 15, busca al jugador
+C 0x8752 la y del jugador
+C 0x8755 en que fila esta
+C 0x8758 dos sitios por fila
+C 0x875B izquierda o derecha
+L 0x875E da_sitio
+C 0x875E tres bytes por sitio
+C 0x8767 la casilla
+C 0x876B hacia donde mira
+C 0x876C 1 derecha, 4 izquierda
+C 0x8773 asomado
+L 0x8778 tira
+C 0x8778 que tira
+C 0x877D uno de cuatro: nada
+C 0x8781 otro: un cuchillo
+C 0x8783 los otros dos: la rueda
+L 0x8785 tira_cuchillo
+C 0x8785 el cuchillo
+C 0x878B ya hay uno
+C 0x878D se esconde
+C 0x878F alto o bajo
+C 0x8794 uno de cuatro
+C 0x8796 el dibujo de lanzarlo
+C 0x8799 nueve puntos mas abajo: el alto, que se esquiva agachado
+C 0x879E dieciseis: el bajo, que se salta
+L 0x87A0 pone_altura
+C 0x87A0 en la ficha del cuchillo
+L 0x87A5 tira_rueda
+C 0x87A5 la rueda
+C 0x87AB ya hay una
+C 0x87AD entonces, un cuchillo
+C 0x87AF dieciseis puntos mas abajo
+C 0x87B2 el dibujo de lanzarla
+L 0x87B5 pone_objeto
+C 0x87B6 lo pone en marcha
+L 0x87BC se_esconde
+C 0x87BC la tarima, sin nadie
+C 0x87C2 vuelta a empezar
+C 0x87C6 tarda lo que diga el azar
+L 0x87CE sigue_lanzador
+C 0x87CE el paso siguiente
+C 0x87D1 a que lado
+C 0x87D7 el otro dibujo
+L 0x87DB pone_lanzador
+C 0x87DB cuatro filas de dos
+L 0x87DE fin_juega
+C 0x87DE ahora, el jugador
+C 0x87E1 demostracion?
+C 0x87E5 no cuenta puntos
+C 0x87E6 los puntos
+B 0x87E9 ===== EL JUGADOR =====
+L 0x87E9 mueve_jugador  Estados: 0 en el suelo, 1 en un poste, 2 salta, 3 salta contra el borde y 4 cae
+C 0x87F2 le toca?
+C 0x87F6 vivo
+L 0x87F8 fin_de_ronda
+C 0x87F8 dos segundos
+C 0x87FD el jugador se para
+L 0x8800 sigue_partida  El paso siguiente de la partida
+L 0x8805 vivo
+C 0x8805 platos puestos
+C 0x8808 19: la ronda esta hecha
+C 0x880C baja del poste
+C 0x8813 todavia no
+C 0x8814 de frente
+C 0x8818 sus sprites
+C 0x881B fin de la ronda
+L 0x881D segun_estado
+C 0x8821 4
+C 0x8823 cae
+C 0x8826 2 o 3
+C 0x8828 salta
+C 0x882B los mandos
+C 0x882F derecha o izquierda
+C 0x8833 recuerda hacia donde mira
+L 0x8836 mira_disparo_1
+C 0x8838 en el poste no se salta
+C 0x883C sin pulsar nada: parado
+C 0x883F disparo
+C 0x8841 salta
+L 0x8843 mira_mandos
+C 0x8844 derecha o izquierda
+C 0x8848 arriba
+C 0x884C abajo
+L 0x8852 empieza_salto
+C 0x8852 saltando a la derecha
+C 0x8854 hacia donde mira
+C 0x885A a la izquierda
+L 0x885C da_salto
+C 0x8860 estado 2
+C 0x8863 con la direccion pulsada
+C 0x8867 sin ella, estado 3: salta en el sitio
+L 0x8868 pone_estado_j
+L 0x886B anda
+C 0x886B en un poste
+C 0x8871 izquierda?
+C 0x8873 sin avanzar
+C 0x8878 el borde derecho
+C 0x887A mueve las piernas y no avanza
+C 0x887D dos puntos a la derecha
+L 0x8880 anda_izquierda
+C 0x8880 el borde izquierdo
+C 0x8885 dos puntos a la izquierda
+L 0x8888 deja_poste  Del poste al suelo, solo a la altura de un piso
+C 0x888B el piso de abajo
+C 0x8890 el del medio
+C 0x8895 el de arriba
+C 0x8898 mas arriba no hay suelo
+L 0x8899 altura_piso
+C 0x889A ocho puntos de margen
+C 0x889F entre dos pisos: no se suelta
+C 0x88A1 un paso a la izquierda
+C 0x88A7 o a la derecha
+L 0x88A9 suelta
+C 0x88AE su sitio nuevo
+C 0x88B1 en el suelo
+C 0x88B4 parado
+L 0x88B7 arriba
+C 0x88B7 en un poste
+C 0x88BA lo que tiene detras de la cabeza
+C 0x88BD la mitad derecha de un poste
+L 0x88C0 agarra_poste
+C 0x88C0 en el poste
+C 0x88C4 centrado en el
+L 0x88C7 trepa
+C 0x88C7 un paso cada cuatro cuadros
+C 0x88CB lo que tiene encima
+C 0x88CE mas poste
+C 0x88D0 sube
+C 0x88D3 de 0xA9 a 0xD8: un plato
+C 0x88D7 que dibujo es, sin mirar el color
+C 0x88D9 ninguno
+C 0x88DB firme o algo inclinado
+C 0x88DF 50 puntos: estaba a punto de caer y tumbado del todo
+L 0x88E7 da_cuerda
+C 0x88E7 lo hace girar
+L 0x88EA pone_plato
+C 0x88EA lleva un plato?
+C 0x88EE no
+C 0x88EF 100 puntos
+C 0x88F2 un plato mas
+C 0x88F5 la ficha del poste
+C 0x88FF su color
+C 0x8902 puesto
+C 0x8903 el dibujo de ponerlo
+C 0x8907 ya no lo lleva
+C 0x890B fuera de la pantalla
+C 0x890D el sprite del plato
+C 0x8910 la musiquilla
+C 0x8916 le da cuerda
+C 0x8919 cuantos pisos van abiertos
+C 0x891C cuantos platos
+C 0x8920 solo el de abajo
+C 0x8923 dos
+C 0x8925 los tres
+L 0x8927 primer_piso
+C 0x8928 al septimo
+C 0x892B los postes de abajo: el estado
+C 0x892E demostracion?
+C 0x8934 siempre el sexto poste
+L 0x893A segundo_piso
+C 0x893B al decimotercero
+C 0x893E los del segundo piso
+L 0x8941 elige_poste
+C 0x8942 uno al azar
+L 0x8945 sube_uno
+C 0x8945 sube a la fila de arriba
+C 0x8947 un piso mas
+C 0x894B dos bytes mas alla: la cuerda
+C 0x894D otro al azar
+C 0x8950 se queda en 0x4xx: corta
+L 0x8953 poste_al_azar  HL = HL + 16 veces un numero de 0 a 6. El 4 sale el doble que los demas
+C 0x8953 de quien juega
+C 0x8959 de 0 a 7
+C 0x895F el 7 cuenta como 4
+L 0x8961 da_poste
+L 0x8967 tercer_piso
+C 0x8968 al decimonoveno
+C 0x896A faltan
+C 0x896B la musica de ronda hecha, tres voces
+C 0x8977 un segundo
+C 0x897B el lanzador se va
+C 0x897E lanzador, plato, rueda, cuchillo y huecos
+L 0x8986 apaga_objetos
+C 0x8986 parados
+C 0x898E sus cuatro sprites
+C 0x8990 desde el del plato
+C 0x8993 fuera de la pantalla
+L 0x8996 cuerda_a_todos
+C 0x8997 los 21 postes
+C 0x8999 cuerda de sobra para que no caiga ninguno
+L 0x899C abajo
+C 0x899D en el suelo: se agacha
+L 0x89A0 baja_poste
+C 0x89A0 lo que tiene debajo
+C 0x89A3 suelo?
+C 0x89A5 deja el poste
+C 0x89A8 un paso cada tres cuadros
+C 0x89AC baja
+B 0x89AF ===== LOS PUNTOS =====
+L 0x89AF cuenta_puntos  Lleva las decenas, da la vida extra y mira el record
+C 0x89AF la cifra de las decenas
+C 0x89B8 cuatro cifras
+C 0x89BE la cifra de las decenas de millar
+C 0x89C0 un 2: 20.000 puntos
+C 0x89C4 ya la ha dado?
+C 0x89CA una sola por partida
+C 0x89CD una vida mas
+C 0x89D0 la dibuja
+C 0x89D3 su musiquilla
+L 0x89D9 mira_record
+C 0x89DB el record
+C 0x89E0 cinco cifras: la sexta es siempre cero
+L 0x89E2 compara_cifra
+C 0x89E4 puntos >= record en esta cifra
+C 0x89E6 menos: nada
+L 0x89E9 cifra_mayor
+C 0x89E9 mas: es record
+L 0x89EF nuevo_record
+C 0x89F4 se copia
+B 0x89F7 ===== EL FINAL DE LA RONDA =====
+L 0x89F7 tras_ronda  Espera a la musica y decide: ronda nueva, seguir, o a la portada
+C 0x89F7 hasta que acabe la voz A
+C 0x89FA y el reloj
+C 0x89FD como acabo
+C 0x8A00 1: hay que preparar la ronda
+C 0x8A03 2: sigue la que tenia
+C 0x8A06 3, o la demostracion: todo a cero
+C 0x8A09 hasta 0xEA48: vuelve a la portada
+L 0x8A11 tras_sigue
+L 0x8A12 tras_prepara
+C 0x8A12 el paso de la partida: 0 o 1
+L 0x8A1A tras_limpia
+L 0x8A1D guarda_ronda  Ronda hecha: pantalla nueva y ronda mas. Muerto: guarda la pantalla y quita una vida
+C 0x8A1D la pantalla guardada
+C 0x8A26 muerto? IX viene de cuenta_puntos
+C 0x8A2D ronda hecha: la borra
+L 0x8A32 guarda_pantalla
+C 0x8A35 de la VRAM a la RAM
+C 0x8A37 673 casillas
+L 0x8A3A mira_muerte
+C 0x8A3B muerto
+C 0x8A3D las unidades de la ronda
+C 0x8A43 en cifras
+C 0x8A46 y en numero
+C 0x8A47 100?
+C 0x8A4C vuelve a la 1
+C 0x8A4E "01"
+L 0x8A56 pierde_vida
+C 0x8A56 las vidas
+C 0x8A5D una menos
+C 0x8A5E quedan
+C 0x8A61 "PLAYER ONE" o "PLAYER TWO"
+C 0x8A64 " GAME OVER"
+C 0x8A67 fila 13
+L 0x8A70 mira_otro
+C 0x8A73 el otro jugador, si lo hay
+C 0x8A79 le quedan vidas a alguno?
+C 0x8A7B a ninguno
+C 0x8A7F al otro no: sigue este
+L 0x8A84 todo_acabado
+C 0x8A84 3: fin de la partida
+L 0x8A87 dos_mas
+C 0x8A87 2: a seguir
+L 0x8A8A sigue_fin
+L 0x8A8F premio  1.000 puntos por cada tres platos seguidos del mismo color en una fila
+C 0x8A8F desde la fila de abajo
+C 0x8A93 tres filas
+L 0x8A95 premio_fila
+C 0x8A98 C, trios; L, postes vistos; H, el color anterior
+L 0x8AA0 premio_poste
+C 0x8AA0 el color
+C 0x8AA3 igual que el siguiente?
+C 0x8AA8 y que el otro?
+C 0x8AAB solo dos
+C 0x8AAD igual que el trio de antes?
+C 0x8AAE no vale: deja la fila
+C 0x8AB0 un trio
+L 0x8AB2 premio_dos
+L 0x8AB3 premio_uno
+C 0x8AB3 cuantos postes salta
+C 0x8AB4 recuerda el color
+C 0x8AB8 desde el sexto ya no cabe otro trio
+C 0x8ABB fila acabada
+L 0x8ABD premio_salta
+L 0x8AC3 premio_suma
+C 0x8AC3 los trios
+C 0x8AD3 "NO BONUS"
+C 0x8AD8 ninguno?
+C 0x8ADC "BONUS"
+L 0x8AE1 premio_texto
+C 0x8AE1 fila 11
+C 0x8AEA cuantos
+L 0x8AEB premio_da
+C 0x8AEF los millares
+C 0x8AF2 1.000 puntos
+C 0x8AF3 por si da vida o record
+C 0x8AF6 la cifra que ensena
+C 0x8AFD al lado de BONUS
+C 0x8B02 "n000"
+C 0x8B05 los puntos
+C 0x8B08 el record
+L 0x8B0B premio_fin
+L 0x8B0E tras_morir
+C 0x8B17 viene de morir?
+C 0x8B1D no: su primera ronda, hay que prepararla
+L 0x8B23 resucita
+C 0x8B23 un punto mas arriba
+C 0x8B26 desde el dibujo del vaiven
+C 0x8B2B siete campos a cero: plato, cuerda y muerte
+C 0x8B2E en el suelo
+C 0x8B31 parado
+C 0x8B34 cuerda a los 21 postes
+L 0x8B39 fin_partida
+C 0x8B39 la musica de fin, dos voces
+B 0x8B44 ===== LA ENTRADA =====
+L 0x8B44 entra_andando
+C 0x8B44 dos puntos a la izquierda
+C 0x8B47 la x
+C 0x8B4A al llegar a 2, aun fuera de la pantalla
+C 0x8B4E la musica de entrada, dos voces
+L 0x8B57 entra_compas
+C 0x8B57 por donde va la musica
+C 0x8B5A en el byte 0x13
+C 0x8B5D se para de frente
+L 0x8B63 entra_mira
+C 0x8B66 al acabar la melodia
+C 0x8B69 saluda
+C 0x8B6D un segundo
+L 0x8B71 sigue_entrada
+L 0x8B76 entra_acaba
+C 0x8B76 de frente
+C 0x8B7E la entrada, para otra vez
+B 0x8B81 ===== PLANTILLAS =====
+D 0x8B81 0x8B8E ini_marcador  repeticiones: 3 vidas, ronda 1, "01", los puntos y el resto a cero
+D 0x8B8E 0x8BA0 ini_jugador  repeticiones: 32 bytes, la ficha del jugador y la del poste cercano. Empieza en y = 0x9F, x = 0x10 con el color 0x8F: 16 puntos a la izquierda del borde
+D 0x8BA0 0x8C21 ini_postes  repeticiones: las 21 fichas de 16 bytes. Solo lleva escritas la recarga, el reloj y la casilla de cada poste: filas 16, 9 y 2, columnas 3 a 27
+D 0x8C21 0x8C3C ini_objetos  repeticiones: 64 bytes, lanzador, plato, rueda y cuchillo
+D 0x8C3C 0x8C51 ini_record  repeticiones: el record a cero, los 18 pasos de y del salto (-3, -1, 0, 1, 3) y los 18 de x (1, 2, 1)
+D 0x8C51 0x8C76 ini_portada  reloj de 0x0202, primera casilla del marco (0x1822), los cuatro tramos (paso y largo), un 1, la ristra de un suelo, otro 1 (demostracion) y la direccion del guion (0xEACC)
+B 0x8C76 ===== TEXTOS =====
+D 0x8C76 0x8CAC rotulo  MR. CHIN en 18 por 3 casillas
+D 0x8CAC 0x8CDC textos_portada  (C) HAL 1984, BY T.GOTO, N.YAMAMURA, la flecha con 1 PLAYER y 2 PLAYERS
+D 0x8CDC 0x8CE0 flecha  la flecha en la primera linea y nada en la segunda; dos bytes mas alla, al reves
+D 0x8CE0 0x8D1A textos  HI-, 1P-, 2P-, ROUND, READY!, " GAME OVER", PLAYER ONE, PLAYER TWO y NO BONUS
+B 0x8D1A ===== TABLAS DEL JUEGO =====
+D 0x8D1A 0x8D26 vaivenes  cuatro dibujos para el plato a punto de caer, el inclinado y el firme
+D 0x8D26 0x8D72 dibujos_plato  19 dibujos de dos por dos casillas: sin plato y seis por color
+D 0x8D72 0x8D7E poste  dos casillas vacias y cinco filas de poste. Tambien se compara con ellas
+D 0x8D7E 0x8D90 sitios_lanzador  seis sitios: casilla y hacia donde mira
+D 0x8D90 0x8DC8 dibujos_lanzador  asomado, con el cuchillo y con la rueda, a cada lado; y la tarima vacia
+D 0x8DC8 0x8DE3 rondas  nueve rondas: que huecos lleva y cada cuantos cuadros sale el lanzador
+D 0x8DE3 0x8DE7 huecos_1  repeticiones: rondas 1 a 3, sin huecos. Detras del 0xFF, la casilla del suelo (0x62)
+D 0x8DE7 0x8DF3 huecos_2  repeticiones: rondas 4 a 6, un paso cada 120 cuadros. Suelo 0x63
+D 0x8DF3 0x8DFF huecos_3  repeticiones: rondas 7 a 9, un paso cada 60 cuadros y premios. Suelo 0x64
+D 0x8DFF 0x8E1F sitios_hueco  seis sitios en el piso de arriba, seis en el del medio y cuatro abajo, que solo valen para el premio
+D 0x8E1F 0x8E24 ini_premio  repeticiones: el contador de trios y "0000"
+B 0x8E24 ===== LA INTERRUPCION =====
+L 0x8E24 interrupcion  H.TIMI: sprites, platos de una fila, marcadores, sonido y mandos
+C 0x8E24 cierra la suya: LDIRVM y compania hacen `ei`
+C 0x8E27 la copia de los sprites
+C 0x8E2A a la tabla de atributos
+C 0x8E2D seis sprites
+C 0x8E3E hay jugador en marcha?
+C 0x8E40 no: solo sonido y mandos
+C 0x8E42 sus sprites, para el cuadro siguiente
+C 0x8E45 la fila de postes que toca
+C 0x8E48 siete
+L 0x8E4A pinta_poste
+C 0x8E4A hay poste?
+C 0x8E51 ya dibujado?
+C 0x8E57 el dibujo del plato
+C 0x8E5A cuatro casillas
+C 0x8E67 su sitio
+C 0x8E68 dos por dos
+L 0x8E6D estrena_poste
+C 0x8E6D solo una vez
+C 0x8E74 el poste entero
+C 0x8E77 seis filas de dos
+L 0x8E7A pone_poste
+L 0x8E7E poste_siguiente
+C 0x8E85 la fila siguiente, para otro cuadro
+C 0x8E89 tres filas
+L 0x8E8E guarda_fila
+C 0x8E91 demostracion?
+C 0x8E95 sin marcadores
+C 0x8E97 los puntos
+C 0x8E9A del otro jugador, si lo hay
+C 0x8EA3 el record
+C 0x8EA6 el parpadeo del "1P-"
+C 0x8EAB 32 cuadros si y 32 no
+L 0x8EAE fin_interrupcion
+C 0x8EAE la musica
+C 0x8EB1 los mandos
+C 0x8EB4 la ficha del jugador
+C 0x8EB6 se los apunta
+C 0x8EBC avisa al bucle
+B 0x8EBE ===== PREPARATIVOS =====
+L 0x8EBE prepara  RAM, gancho, sonido, SCREEN 2 y letras
+C 0x8EBE de 0xE000 a 0xEFFF
+C 0x8EC4 a cero
+C 0x8EC7 CNSDFG: sin teclas de funcion
+C 0x8ECB CSRSW: el cursor
+C 0x8ECE cinco direcciones
+C 0x8ED0 GRPNAM y siguientes: las tablas de SCREEN 2
+C 0x8ED8 H.TIMI
+C 0x8EDB un `jp`
+C 0x8EDF sigue leyendo detras
+C 0x8EE0 las tres voces
+C 0x8EE6 SCREEN 2
+C 0x8EE9 sprites fuera
+C 0x8EEC borde negro
+C 0x8EF2 gris sobre negro
+C 0x8EF4 los tres tercios
+C 0x8EFD la pantalla vacia
+C 0x8F00 sprites de 16x16
+C 0x8F05 las letras de la BIOS del propio ordenador
+C 0x8F0B 256 casillas
+L 0x8F0E a_tres_tercios  Repite lo mismo en los tres tercios de la pantalla
+L 0x8F10 un_tercio
+C 0x8F18 el tercio siguiente
+C 0x8F21 tres
+D 0x8F24 0x8F2E tablas_vdp  nombres 0x1800, colores 0x2000, dibujos 0x0000, atributos 0x1B00 y sprites 0x3800
+D 0x8F2E 0x8F31 gancho  `jp 0x8E24`, lo que se copia en H.TIMI
+D 0x8F31 0x8F48 ini_voces  repeticiones: 31 cuadros de silencio y las tres voces con volumen 10, octava 4 y duracion 16
+D 0x8F48 0x8F4D sobra_1  01 01 00 00 9C: nadie los lee
+L 0x8F4D sin_interrupcion  R#1 sin el bit 5
+L 0x8F54 con_interrupcion  R#1 con el bit 5
+L 0x8F5B pone_sprites  R#1 con el tamano de sprite que diga B
+L 0x8F61 escribe_r1
+C 0x8F61 el valor
+C 0x8F62 el registro 1
+B 0x8F67 ===== SPRITES DEL JUGADOR =====
+L 0x8F67 sprites_jugador  Dos sprites encimados y, si lleva plato, el tercero
+C 0x8F67 el primero
+C 0x8F6E la misma y y la misma x
+C 0x8F73 el dibujo de al lado
+C 0x8F78 y el mismo bit del borde
+C 0x8F7D lleva plato?
+C 0x8F82 su color
+C 0x8F86 agachado: el plato va aparte
+C 0x8F8C si cae
+C 0x8F90 el plato desaparece
+L 0x8F94 plato_encima
+C 0x8F95 16 puntos mas arriba
+L 0x8F97 pone_plato_s
+C 0x8F9A la misma x
+L 0x8FA2 copia_borde  Copia el bit de los 32 puntos a la izquierda y deja el color
+L 0x8FAC pone_sprite  y, x, dibujo y color de la ficha IX al sprite DE
+C 0x8FB3 cuatro bytes
+L 0x8FBA suelta_objeto  Pone en marcha el objeto HL al lado del lanzador
+C 0x8FBA en marcha
+C 0x8FBC donde esta el lanzador, en puntos
+C 0x8FBF mas lo que diga B hacia abajo
+C 0x8FC1 hacia donde mira
+C 0x8FC9 hacia donde va
+C 0x8FCC su sitio
+B 0x8FD2 ===== MOVIMIENTO =====
+L 0x8FD2 salta
+C 0x8FD2 en el sitio?
+C 0x8FD4 si
+C 0x8FD7 hacia donde
+C 0x8FE0 el borde izquierdo
+L 0x8FE6 salta_derecha
+C 0x8FE6 el derecho
+L 0x8FEA contra_borde
+C 0x8FEA sube y baja sin avanzar
+L 0x8FEB salta_paso
+L 0x8FEC da_paso
+C 0x8FEC un paso del arco
+C 0x8FF3 ha acabado: parado
+C 0x8FF6 el primero
+C 0x8FF8 el ruido del salto
+L 0x8FFB suena_b  La voz B con el sonido HL
+L 0x9000 suena_a  La voz A con el sonido HL
+L 0x9005 suena_c  La voz C con el sonido HL
+L 0x9008 suena  Copia la direccion y el largo; HL queda en el sonido siguiente
+C 0x9013 empieza ya
+L 0x901C arco  Un paso del salto: 18 pasos, sube 16 puntos, baja 16 y avanza 32
+C 0x901C el paso
+C 0x9021 lo que sube o baja
+C 0x9028 en el sitio?
+C 0x902A sin avanzar
+C 0x902C lo que avanza
+C 0x9031 hacia donde
+C 0x9037 a la izquierda
+L 0x9039 arco_x
+L 0x903A arco_sigue
+C 0x903B 18 pasos
+C 0x903E quedan
+C 0x9040 en el suelo
+L 0x9044 arco_guarda
+L 0x9049 cayendo
+C 0x9049 cuatro puntos abajo
+L 0x904C mueve_ix  Suma B a la y y C a la x. En el borde izquierdo cambia el bit 7 del color, que corre el sprite 32 puntos
+C 0x904C la y
+C 0x9053 32 puntos
+C 0x9055 la x
+C 0x9058 a la izquierda?
+C 0x905D se pasa de 255
+C 0x905F corrido?
+C 0x9065 ya asoma entero
+C 0x9068 32 menos
+L 0x906B mueve_izquierda
+C 0x906C en positivo
+C 0x9071 la x menos lo que avanza
+C 0x9074 corrido?
+C 0x907A 32 mas
+L 0x907B pone_corrido
+L 0x9081 quita_corrido
+L 0x9085 guarda_x
+L 0x9089 trepa_paso
+C 0x9089 dos puntos arriba
+L 0x908E baja_paso
+C 0x908E dos puntos abajo
+L 0x9091 poste_dibujo
+C 0x9091 dos dibujos: 0x50 y 0x58
+L 0x9098 izquierda
+C 0x9098 dos puntos a la izquierda
+L 0x909B pies_izquierda
+C 0x909B 0x28, 0x30 y 0x38
+L 0x90A0 derecha
+C 0x90A0 dos puntos a la derecha
+L 0x90A3 pies_derecha
+C 0x90A3 0x10, 0x18 y 0x20
+L 0x90A6 pies
+L 0x90A8 mueve_y_dibuja
+L 0x90AF dibuja_siguiente
+L 0x90B2 pone_dibujo
+L 0x90B6 gira_plato  Cuerda nueva: entre 0x700 y 0xAFF
+C 0x90B6 la ficha del poste
+C 0x90BC su cuerda
+C 0x90C3 de 0 a 3
+C 0x90C5 de 7 a 10
+C 0x90C9 la parte baja, al azar
+C 0x90CD diez cuadros quieto
+C 0x90D1 0x60 y 0x50: dando vueltas al palo
+L 0x90D8 se_agacha
+C 0x90D8 agachado
+C 0x90DD lleva plato?
+C 0x90E5 el sprite del plato
+C 0x90E9 a 16 puntos: aun no ha bajado
+C 0x90EC cinco puntos abajo
+L 0x90F1 parado  De frente al empezar; luego, de lado
+C 0x90F1 hacia donde mira
+C 0x90F4 a ningun lado: el dibujo 0
+C 0x90F9 parado a la derecha
+C 0x90FD 0x30: a la izquierda
+L 0x9100 activa_siete  Pone en marcha siete fichas seguidas
+L 0x9105 activa_una
+C 0x9107 la siguiente
+L 0x910E mira_borde  Al salir por la izquierda, el objeto se acaba
+C 0x910E corrido?
+C 0x9116 aun asoma
+C 0x9119 se acaba
+C 0x911C fuera de la pantalla
+D 0x9125 0x9133 pies_tabla  los dibujos: trepar, andar a la izquierda, a la derecha, girar el plato y la rueda
+L 0x9133 al_suelo  Estado 0, cada dos cuadros
+L 0x9136 pone_estado  B, el estado; C, cada cuantos cuadros
+L 0x9140 siguiente_dibujo  El dibujo siguiente de una tabla de D
+C 0x9145 todavia no
+C 0x9147 vuelta a empezar
+L 0x9148 da_siguiente
+L 0x9151 le_toca  Cuenta el reloj de la ficha. Z si le toca; con acarreo, si esta muerto
+C 0x9151 en marcha?
+C 0x9157 no
+L 0x9159 cuenta_reloj
+C 0x9159 un cuadro menos
+C 0x915E la recarga
+C 0x9164 muerto?
+C 0x916A acarreo
+L 0x916C que_fila  B = 0 abajo, 1 en medio y 2 arriba
+C 0x916E 0x88: la fila de abajo
+C 0x9171 0x50: la del medio
+L 0x9176 una_fila
+L 0x9178 rellena_cuerda  B postes desde la fila A: la cuerda, a 0x3xx como poco
+L 0x9181 rellena_una
+C 0x9181 la parte alta de la cuerda
+C 0x9182 los dos bits bajos
+L 0x918B fila_de_turno
+C 0x918B la que toca en este cuadro
+L 0x918E fila_a  IX = HL = la fila de postes A
+C 0x9196 112 bytes por fila
+L 0x91A0 pone_player  "PLAYER ONE" o "PLAYER TWO", en la fila 11
+C 0x91A6 diez letras
+C 0x91A9 quien juega
+L 0x91B0 pone_player_1
+L 0x91B2 pone_en_ix  Cuatro filas de dos en la casilla de la ficha
+L 0x91BA rectangulo  HL a la VRAM, B filas de C casillas
+C 0x91C1 la fila de abajo
+L 0x91CB pone_marca  "1P-" o "2P-"; con el bit 5 de A, tres casillas vacias
+L 0x91DE marca_parpadea
+C 0x91E3 tres ceros
+L 0x91E6 tres_casillas
+L 0x91E8 pone_c  C casillas de HL a la VRAM; HL queda detras
+L 0x91F3 toca_jugador  Acarreo si la ficha IX toca al jugador
+C 0x91F3 en marcha?
+C 0x91F9 corrido no cuenta
+L 0x91FF toca_y
+C 0x91FF la y del jugador
+C 0x920B lejos
+C 0x920D la x
+L 0x9212 no_toca
+L 0x9214 cerca  Acarreo si hay menos de diez puntos
+C 0x9216 en positivo
+L 0x921C cerca_mira
+L 0x921F rueda_poste  La rueda: si rueda sobre un poste, cae; si cae y hay suelo, bota
+C 0x9220 que hace
+C 0x9223 rueda
+C 0x9227 cae
+C 0x922A bota: nada
+L 0x922B rueda_rueda
+L 0x922C rueda_hueco
+C 0x922C no coinciden
+C 0x922D se centra
+L 0x9232 rueda_suelo
+C 0x9232 lo que tiene debajo
+C 0x9235 suelo?
+C 0x923B el ruido del bote
+L 0x9241 rueda_paso
+L 0x9245 quita_sprite  Fuera el sprite y parada la ficha
+L 0x924B cambia_turno
+L 0x9250 casilla_de  La casilla de la pantalla donde esta la ficha IX
+C 0x9253 los sprites salen un punto mas abajo
+C 0x9256 la fila
+C 0x9258 entre ocho
+C 0x925B por 32
+C 0x9269 la x
+C 0x926C la casilla mas cercana
+L 0x9271 casilla_da
+C 0x9271 la tabla de nombres
+L 0x9276 puntos_de  De casilla a puntos: H, la y; L, la x
+C 0x9279 menos 0x1800
+C 0x9287 por ocho
+C 0x928A un punto menos
+L 0x928D mira_tres_postes
+C 0x9296 tres filas de poste
+L 0x9299 compara  B casillas iguales? Z si lo son
+L 0x92A2 lee_detras  Las seis casillas de detras de la ficha, a su final
+L 0x92A9 lee_seis
+L 0x92AE lee_bloque  Tres filas de dos casillas de la VRAM a DE
+L 0x92B3 lee_fila
+C 0x92B9 dos casillas
+C 0x92C1 la fila de abajo
+L 0x92CA cambia_altura  Sube o baja de la tarima, una sola vez
+C 0x92CA ya estaba?
+C 0x92D2 la y
+L 0x92D9 centra  La x, a la casilla mas cercana
+C 0x92DD donde cae dentro de la casilla
+C 0x92E1 la de su izquierda
+C 0x92E3 la de su derecha
+L 0x92E7 centra_da
+L 0x92EE corre_hueco  Tapa el hueco A, pasa al siguiente y lo abre. B, el primero; C, el paso
+C 0x92EE la casilla del suelo
+C 0x92F1 tapa
+C 0x92F4 el siguiente
+C 0x92F7 cuantos lleva
+L 0x92FD corre_mira
+C 0x92FD seis sitios
+C 0x9301 vuelta al primero
+L 0x9302 abre_hueco
+C 0x9303 nada
+L 0x9305 pone_hueco  Dos casillas D en el sitio A
+C 0x930C dos casillas
+L 0x9315 pone_premio_en  La casilla B encima del sitio A
+C 0x931A la fila de arriba
+L 0x9324 sitio_hueco
+C 0x9327 una palabra por sitio
+L 0x9332 lee_sitio  HL = y, x (o la casilla) de la ficha
+L 0x9339 pone_sitio
+L 0x9340 limpia_todo  Pantalla vacia y sprites fuera
+C 0x9346 seis sprites
+L 0x9348 esconde
+C 0x9348 0xD1: debajo de la pantalla
+L 0x934A esconde_uno
+L 0x9352 limpia  Las 768 casillas, a cero
+L 0x935C espera_musica  Si la voz A no ha acabado, sale tambien de quien la llamo
+C 0x9361 por donde va, y el largo
+C 0x9363 tira la vuelta
+L 0x9365 espera_reloj  Si el reloj no ha llegado a cero, sale tambien de quien la llamo
+C 0x936A tira la vuelta
+L 0x936C multiplica  HL = HL + A x DE
+C 0x9370 ocho bits
+L 0x9372 multiplica_bit
+L 0x9377 multiplica_sigue
+L 0x937D desempaqueta  Repeticiones: 0x80-0xBE repite el byte siguiente; 0xC1-0xFE, igual, y le enciende el bit 7 desde ahi; 0xFF acaba
+C 0x937D sin bit 7
+L 0x937F desempaqueta_otro
+C 0x937F una vez
+C 0x9383 menos de 0x80: tal cual
+C 0x9386 bit 7 encendido
+C 0x938A o apagado
+L 0x938C desempaqueta_cuantos
+C 0x938D cuantas veces
+C 0x938F cero: solo cambia el bit
+C 0x9391 el final
+L 0x9396 desempaqueta_byte
+C 0x9397 con el bit 7 que toque
+L 0x9398 desempaqueta_repite
+L 0x939D desempaqueta_sigue
+B 0x93A0 ===== MARCADORES Y AZAR =====
+L 0x93A0 acarrea  Arregla B cifras en ASCII hacia la izquierda y quita los ceros de delante
+L 0x93A1 acarrea_una
+C 0x93A4 pasa de 9?
+C 0x93A6 no
+C 0x93A8 diez menos
+C 0x93AB me llevo una
+L 0x93AC acarrea_suma
+C 0x93AC la cifra de la izquierda
+C 0x93B3 la primera
+C 0x93B8 da la vuelta sin avisar
+L 0x93BB quita_ceros
+L 0x93BC quita_uno
+C 0x93BD un cero delante?
+C 0x93BF si
+C 0x93C1 una cifra: acaba
+C 0x93C5 un espacio
+C 0x93C7 un espacio con algo sumado: a cifra
+L 0x93CC borra_cero
+L 0x93CE quita_otro
+L 0x93D1 quita_fin
+L 0x93D3 pone_puntos  Los puntos de quien juega
+C 0x93D9 columna 5
+C 0x93DC el primero
+C 0x93DE columna 15
+L 0x93E1 seis_cifras
+L 0x93E7 pone_record
+C 0x93E7 el record
+C 0x93EA columna 25
+L 0x93EF pone_vidas  Una casilla por vida de reserva
+C 0x93F6 la que se juega no se dibuja
+C 0x93F9 fila 23, columna 3
+C 0x93FF la casilla de la vida
+L 0x9406 azar  El registro R, la A que traiga y un byte de memoria
+C 0x940C el byte de la direccion que forma con L
+L 0x940F borra_vars  De 0xE100 a 0xEFFF
+L 0x9415 borra  BC + 1 bytes a cero desde HL
+L 0x941D de_quien  HL + 0x4A0 si juega el segundo
+C 0x9422 1.184 bytes por jugador
+L 0x9427 cambia_jugador  Solo con dos jugadores
+C 0x942F 0 o 0xFF
+L 0x9434 elige  Salta a la rutina A de la tabla que va detras del `call`
+C 0x9438 la vuelta: ahi empieza la tabla
+C 0x943E sin volver a quien llamo
+B 0x943F ===== MENU Y MANDOS =====
+L 0x943F menu  Un disparo empieza; cualquier direccion cambia entre uno y dos jugadores
+C 0x9440 los mandos
+C 0x9446 algo pulsado
+C 0x9448 suelto: ya vale otra vez
+L 0x944F menu_pulsado
+C 0x9452 una direccion
+C 0x9454 cuantos jugadores
+C 0x945A a la partida
+C 0x945F desde el principio
+C 0x9463 se acabo la demostracion
+C 0x9466 el jugador, parado
+L 0x946A marcadores_nuevos
+C 0x946D tres vidas, ronda 1
+C 0x9475 el primero
+C 0x947A el otro, si lo hay
+C 0x9480 vuelve al primero
+L 0x9486 menu_direccion
+C 0x9489 sigue pulsada la misma?
+C 0x948D no cambia
+C 0x9497 cambia
+L 0x9499 menu_flecha
+C 0x9499 la flecha arriba
+C 0x949D un jugador
+C 0x949F la flecha abajo
+L 0x94A1 menu_pone
+C 0x94A2 dos filas de una casilla
+L 0x94A8 lee_mandos  B = direcciones en los bits 0 a 3 y disparo en el 6. Con dos jugadores, cada uno el suyo
+C 0x94A8 nada
+C 0x94AA cuantos jugadores
+C 0x94AE uno: valen todos
+C 0x94B0 con que se dio el primer disparo
+C 0x94B4 con el teclado
+C 0x94B7 con nada todavia
+C 0x94BE con el joystick 2: cada uno el suyo
+C 0x94C2 con el joystick 1: el primero, joystick 1 y teclado; el segundo, los tres
+L 0x94C4 mando_2
+C 0x94C4 joystick 2
+L 0x94C9 mando_1
+C 0x94C9 joystick 1
+L 0x94CE mando_teclas
+C 0x94CE teclado
+L 0x94D4 mandos_joystick
+C 0x94D6 el primer jugador: joystick 1 y teclado
+C 0x94D8 el segundo: joystick 2 y teclado
+L 0x94DF lee_uno  Suma a B lo que diga el mando A
+C 0x94E4 de direccion a bits
+C 0x94EC con lo que hubiera
+C 0x94F2 el disparo
+C 0x94F7 sin pulsar
+C 0x94F8 bit 6
+C 0x94FC el primer disparo?
+C 0x9501 ya lo hubo
+C 0x9502 recuerda con que se dio, hasta apagar
+D 0x9504 0x950D direcciones  de 0 a 8: 1 derecha, 2 arriba, 4 izquierda y 8 abajo
+B 0x950D ===== DIBUJOS =====
+D 0x950D 0x975F casillas  repeticiones: 89 casillas, de la 0x60 a la 0xB8. Desde 0x96ED, las 16 de los platos se leen dos veces mas
+D 0x975F 0x9820 colores  repeticiones: los colores de las 121 casillas, 0x60 a 0xD8
+D 0x9820 0x9BEE sprites  repeticiones: 36 sprites de 16x16
+B 0x9BEE ===== MELODIAS =====
+D 0x9BEE 0x9C39 sonidos  quince sonidos de cinco bytes: direccion, un 0xFE que nadie lee, largo y un cero
+D 0x9C39 0x9C93 mel_partida  la de la partida, voz A. El 0x90 del final la hace empezar otra vez
+D 0x9C93 0x9CAE mel_entrada_a  la entrada, voz A
+D 0x9CAE 0x9CCA mel_entrada_b  la entrada, voz B
+D 0x9CCA 0x9CE4 mel_fin_a  fin de la partida, voz A
+D 0x9CE4 0x9CFB mel_fin_b  fin de la partida, voz B
+D 0x9CFB 0x9D14 mel_ronda_a  ronda hecha, voz A
+D 0x9D14 0x9D2F mel_ronda_b  ronda hecha, voz B
+D 0x9D2F 0x9D41 mel_ronda_c  ronda hecha, voz C
+D 0x9D41 0x9D49 mel_plato  poner un plato, voz B
+D 0x9D49 0x9D52 mel_bote  la rueda bota, voz C
+D 0x9D52 0x9D5B mel_roto  un plato roto, voz C
+D 0x9D5B 0x9D6D mel_salto  el salto, voz B
+D 0x9D6D 0x9D7D mel_muerte  la caida, voz A
+D 0x9D7D 0x9D86 mel_vida  vida extra, voz C
+D 0x9D86 0x9D8F mel_golpe  un golpe, voz B
+B 0x9D8F ===== EL GUION DE LA DEMOSTRACION =====
+D 0x9D8F 0x9D94 demo_jugador  un cuadro, y = 0x9F, x = 0x88, dibujo 0 y color 15
+D 0x9D94 0x9E24 guion  72 parejas: que se pulsa y cuantos cuadros
+B 0x9E24 ===== LA MUSICA =====
+L 0x9E24 musica  Se llama en cada interrupcion
+C 0x9E27 al arrancar, 31 cuadros de silencio; luego, uno
+L 0x9E2C musica_paso
+C 0x9E2C de la voz C a la A
+L 0x9E2E una_voz
+C 0x9E34 le queda duracion?
+C 0x9E37 no
+C 0x9E3A un cuadro menos
+C 0x9E3D sigue la nota
+C 0x9E3F la calla
+L 0x9E42 voz_lee
+C 0x9E45 una orden
+C 0x9E48 se acabo la melodia
+C 0x9E4A una nota: ya esta
+C 0x9E4B una orden sin nota: otra
+L 0x9E4D voz_final
+C 0x9E50 callada
+C 0x9E53 el tramo que suena
+C 0x9E56 la calla antes de acabar
+L 0x9E59 otra_voz
+C 0x9E5F en el cuadro siguiente, otra vez
+L 0x9E63 lee_orden
+C 0x9E67 no queda nada
+C 0x9E69 entero
+C 0x9E6A los cuatro bits altos
+C 0x9E6D dos bytes por orden
+L 0x9E75 lee_orden_fin
+D 0x9E77 0x9E8B ordenes  0 y 8 nota, 1 envolvente, 2 octava, 3 volumen, 4 forma, 5 tramo que suena, 6 duracion, 7 con envolvente y 9 vuelta a empezar
+L 0x9E8B salta_a  Salta a la entrada A de la tabla HL
+L 0x9E96 nota  0xNN: la nota; 0, silencio. Con el bit 7, detras va la duracion
+C 0x9E99 silencio
+C 0x9E9B de 0 a 14
+C 0x9E9D la octava
+C 0x9EA0 el tono, al PSG
+C 0x9EA4 el volumen
+L 0x9EA9 periodo  Los dos bytes del periodo de la envolvente
+C 0x9EB5 hay que mandarlo con la nota
+L 0x9EBB silencio
+L 0x9EBC nota_volumen
+C 0x9EBE al registro de volumen
+C 0x9EC2 duracion propia?
+C 0x9EC4 la de siempre
+C 0x9EC7 o la que venga detras
+C 0x9ECA los cuadros
+C 0x9ECE el tramo que suena: octavos de la duracion
+C 0x9ED2 el multiplicador
+C 0x9ED8 cero: se calla enseguida
+L 0x9ED9 nota_octavos
+C 0x9ED9 entre ocho
+L 0x9EDB nota_entre_dos
+C 0x9EE1 al menos uno
+C 0x9EE5 lleva envolvente?
+C 0x9EE9 no
+C 0x9EEE registro 12
+C 0x9EF6 registro 11
+L 0x9EFB nota_fin
+C 0x9EFC no es cero: ha sonado una nota
+L 0x9EFE nota_por
+C 0x9F01 una vez mas
+L 0x9F04 octava
+L 0x9F0C volumen
+C 0x9F13 y sin envolvente
+L 0x9F17 forma  Al registro 13
+L 0x9F1F tramo
+L 0x9F27 duracion
+L 0x9F2F con_envolvente  Volumen 16: manda la envolvente
+L 0x9F35 repite  Vuelve al principio de la melodia
+L 0x9F3B tono  La nota A de la octava C, a la voz B. Dos notas de doce bits en tres bytes
+C 0x9F3D la tabla, menos dos octavas
+C 0x9F42 18 bytes por octava
+C 0x9F4A de dos en dos
+C 0x9F4E tres bytes cada dos notas
+C 0x9F54 par o impar?
+C 0x9F56 impar
+C 0x9F58 los ocho bits bajos
+C 0x9F5F los cuatro altos, en el nibble alto
+L 0x9F64 tono_impar
+C 0x9F66 los cuatro altos, en el bajo
+C 0x9F6A los ocho bajos
+L 0x9F6B tono_pone
+C 0x9F6C dos registros por voz
+C 0x9F70 el bajo
+C 0x9F77 el alto
+L 0x9F7A calla
+L 0x9F7B pone_volumen
+C 0x9F7F registros 8, 9 y 10
+L 0x9F81 al_psg
+L 0x9F86 ficha_voz  HL = 0xE00C + 14 x B
+C 0x9F8C menos dos veces: catorce
+L 0x9F95 lee_byte  El byte siguiente de la melodia; con acarreo, no quedan
+C 0x9F99 donde empieza
+C 0x9F9E el largo
+C 0x9FA0 ha llegado?
+C 0x9FA6 uno mas
+C 0x9FAB su byte
+L 0x9FAE lee_byte_fin
+D 0x9FB0 0x9FF8 tonos  cuatro octavas, 48 notas de doce bits
+D 0x9FF8 0xA000 sobra_2  93 00 AF E6 1F 5F 78 y 58: los siete primeros repiten los de 0x9F78; nadie los lee
+C 0x8044 la misma ristra, para luego
+C 0x804C desde el principio del bufer
+C 0x8050 a salvo
+C 0x8059 otra vez el mismo bufer
+C 0x8074 desde el principio
+C 0x80C0 en que paso va
+C 0x80CE en que paso va
+C 0x80DC en que paso va
+C 0x80F2 la ficha del jugador
+C 0x80F8 a IX
+C 0x8122 a su sitio
+C 0x8137 HL = el tramo
+C 0x813A BC = el paso
+C 0x813E la guarda
+C 0x8144 la direccion del tramo siguiente
+C 0x8153 tres filas de 18
+C 0x815C diez letras
+C 0x8164 nueve
+C 0x816B diez
+C 0x8178 nueve
+C 0x818E un cuadro menos
+C 0x81B0 diez casillas
+C 0x81B8 nueve
+C 0x81C2 cinco bytes
+C 0x81D7 a salvo
+C 0x81E1 quedan
+C 0x81E4 la apunta
+C 0x81F1 sale el lanzador
+C 0x81F5 sigue
+C 0x81FC 0xE130
+C 0x8209 si juega el segundo, 0x4A0 mas alla
+C 0x820C a IX
+C 0x8215 detras del 0xFF, la ristra siguiente
+C 0x8226 la parte baja
+C 0x8245 de quien juega
+C 0x824B detras del 0xFF
+C 0x8250 a la tabla
+C 0x8259 de quien juega
+C 0x8269 la fila de pantalla del suelo siguiente
+C 0x8292 de quien juega
+C 0x82A7 a IX
+C 0x82F4 a RAM
+C 0x8323 de quien juega
+C 0x8330 la ficha, a salvo
+C 0x8337 HL = la y del poste cercano
+C 0x8338 las casillas, a salvo
+C 0x8353 32 a la izquierda
+C 0x8355 la ficha de antes
+C 0x836D 56 arriba
+C 0x836F siete fichas mas
+C 0x8387 la fila del medio
+C 0x8390 y a la derecha
+C 0x8397 una sola vez
+C 0x83B0 siete mas tres por el color
+C 0x83B8 la fila de abajo
+C 0x83BF la otra
+C 0x83CE si
+C 0x83D0 la otra
+C 0x83DB 0xE108
+C 0x8418 todavia no
+C 0x8421 voz A
+C 0x844B cero, cero
+C 0x8459 a la rueda
+C 0x845F no
+C 0x8466 todavia no se ve
+C 0x8499 de quien juega
+C 0x849C a IX
+C 0x84A1 no
+C 0x84BE dos centenas
+C 0x84CC lo que tiene debajo
+C 0x84D1 el dibujo, en la ficha de sprite
+C 0x84DB voz C
+C 0x84F7 no
+C 0x84FE le da
+C 0x8510 voz B
+C 0x8516 de quien juega
+C 0x8519 a IX
+C 0x851F cada cuadro
+C 0x8537 de quien juega
+C 0x853A a IX
+C 0x8541 quietos
+C 0x854C todavia no
+C 0x8557 lo apunta
+C 0x8563 lo apunta
+C 0x856A no
+C 0x8577 no sale
+C 0x857C no sale
+C 0x8589 lo borra
+C 0x859D no
+C 0x85B0 no
+C 0x85B6 dieciseis bits
+C 0x85D5 cuatro por fila
+C 0x85DE a salvo
+C 0x85E1 el que toca del vaiven
+C 0x85ED seis por color
+C 0x85F0 mas el del vaiven
+C 0x8606 de quien juega
+C 0x860B libre
+C 0x8613 la ficha del plato
+C 0x8626 sin plato
+C 0x8629 sin dibujo
+C 0x8638 todavia no
+C 0x864B tres filas de dos
+C 0x865B para otra vez
+C 0x8663 la ficha
+C 0x8666 dos veces
+C 0x866B DE = la de arriba
+C 0x866D dieciseis bytes
+C 0x8674 a cero
+C 0x868A entre tanto, la cuerda corre
+C 0x869A de quien juega
+C 0x869D a IX
+C 0x86A3 no
+C 0x86A8 cae
+C 0x86B4 la ficha siguiente
+C 0x86B9 no
+C 0x86CB si
+C 0x86E0 mueve y dibuja
+C 0x86EF la siguiente
+C 0x86F4 no
+C 0x86FF si
+C 0x8708 se mueve
+C 0x8717 de quien juega
+C 0x871A a IX
+C 0x872D y se esconde
+C 0x8733 no
+C 0x8743 no: juega alguien
+C 0x876F HL = la casilla
+C 0x8770 a su ficha
+C 0x8788 de quien juega
+C 0x879C el alto
+C 0x87A8 de quien juega
+C 0x87C9 a su reloj
+C 0x87D5 a la izquierda
+C 0x87EC de quien juega
+C 0x87EF a IX
+C 0x87F5 no
+C 0x8800 el paso
+C 0x880A faltan platos
+C 0x88FE el color del plato
+C 0x8913 voz B
+C 0x892A todavia no
+C 0x893D todavia no
+C 0x8956 al azar
+C 0x8961 16 bytes por ficha
+C 0x896E voz A
+C 0x8971 voz B
+C 0x8974 voz C
+C 0x8981 de quien juega
+C 0x8984 cinco fichas
+C 0x8988 la siguiente
+C 0x89B2 de quien juega
+C 0x89B5 a IX
+C 0x89BA arregla las cifras
+C 0x89C2 no
+C 0x89C8 si: nada mas
+C 0x89D6 voz C
+C 0x89DA DE = los puntos
+C 0x89ED la siguiente
+C 0x89F1 cinco cifras
+C 0x8A15 0xEA42
+C 0x8A18 0xEA44: el final, para otra vez
+C 0x8A20 de quien juega
+C 0x8A23 673 bytes
+C 0x8A2A a salvo
+C 0x8A40 de quien juega
+C 0x8A4A no
+C 0x8A76 sus vidas
+C 0x8AA6 distinto
+C 0x8AB1 tres
+C 0x8AC7 al total
+C 0x8ACC la fila siguiente
+C 0x8AE4 en la columna 11
+C 0x8AEC los puntos
+C 0x8B00 cuatro cifras
+C 0x8B11 de quien juega
+C 0x8B14 a IX
+C 0x8B3C voz A
+C 0x8B3F voz B
+C 0x8B51 voz A
+C 0x8B54 voz B
+C 0x8B5C todavia no
+C 0x8B68 todavia no
+C 0x8E30 a la VRAM
+C 0x8E36 de quien juega
+C 0x8E3C a salvo
+C 0x8E54 no: el poste entero
+C 0x8E60 a la tabla de dibujos
+C 0x8E7E la ficha siguiente
+C 0x8E83 siete
+C 0x8E9D sus puntos
+C 0x8EA0 vuelve a quien jugaba
+C 0x8EDD el gancho
+C 0x8EE3 a sus fichas
+C 0x8F02 escribe R#1
+C 0x8F08 la casilla 0
+C 0x8F50 bit 5 a cero
+C 0x8F57 bit 5 a uno
+C 0x8F5E sin el tamano
+C 0x8F60 con el nuevo
+C 0x8F64 a R#1
+C 0x8F6A y, x, dibujo y color
+C 0x8F70 dos bytes
+C 0x8F75 cuatro numeros mas
+C 0x8F81 no
+C 0x8F88 no la mueve aqui
+C 0x8FA1 el color del plato
+C 0x8FA3 los cuatro bits altos
+C 0x8FA7 el color que tenia
+C 0x8FAF desde la y
+C 0x8FDE a la derecha
+C 0x8FE8 cabe
+C 0x900D cinco bytes
+C 0x900F la duracion pendiente
+C 0x9016 y el tramo
+C 0x901A el sonido siguiente
+C 0x9044 apunta el paso
+C 0x904F mas B
+C 0x9063 no
+C 0x9066 todavia no
+C 0x9072 cabe
+C 0x9078 si
+C 0x90AA la mueve
+C 0x90B9 H y L, al reves que en memoria
+C 0x90DA 0x68
+C 0x90E1 no
+C 0x90FB bit 0: derecha
+C 0x9103 siete
+C 0x9112 no
+C 0x9118 todavia no
+C 0x9120 sin corrido
+C 0x9140 el que lleva
+C 0x9144 quedan
+C 0x914E a la tabla
+C 0x914F el dibujo
+C 0x9161 la repone
+C 0x9168 no
+C 0x917D la cuerda
+C 0x9185 la ficha siguiente
+C 0x9192 de quien juega
+C 0x9199 la fila A
+C 0x91C5 treinta y dos casillas mas alla
+C 0x91D5 el primero
+C 0x91E1 la marca
+C 0x91F7 no
+C 0x91FD no
+C 0x9202 de quien juega
+C 0x9205 la suya
+C 0x9215 la distancia
+C 0x921A sin signo
+C 0x92A5 al final de la ficha
+C 0x92AA donde esta
+C 0x92CE si: nada
+C 0x92D5 C puntos
+C 0x92E8 multiplo de ocho
+C 0x92F5 desde el primero
+C 0x92FF no
+C 0x9308 donde esta
+C 0x930F las pone
+C 0x931F la pone
+C 0x932A al sitio A
+C 0x934B el sprite siguiente
+C 0x9360 el largo
+C 0x9372 por dos
+C 0x9374 bit a cero
+C 0x9376 suma DE
+C 0x9385 el bit 6
+C 0x93AE se la suma
+C 0x93D6 de quien juega
+C 0x93F2 de quien juega
+C 0x93FE cuantas
+C 0x9408 cambia en cada instruccion
+C 0x9415 A = 0
+C 0x9419 el primero
+C 0x941A y los demas detras
+C 0x9420 el primero
+C 0x942B solo uno
+C 0x9430 cambia
+C 0x9434 dos bytes por rutina
+C 0x943B DE = la rutina
+C 0x9443 a salvo
+C 0x9450 bits 6 y 7: disparo
+C 0x9470 el del primero
+C 0x947D 0x4A0 mas alla
+C 0x9483 el del segundo
+C 0x9490 la recuerda
+C 0x9498 0 o 0xFF
+C 0x94E1 0 teclado, 1 y 2 joystick
+C 0x94EA la suya
+C 0x9500 no estaba a 0xFF
+C 0x9E31 a IX
+C 0x9E42 lo ultimo que leyo
+C 0x9E5A las tres
+C 0x9E72 a su rutina
+C 0x9EAC registro 12
+C 0x9EB2 registro 11
+C 0x9F02 otra vez
+C 0x9F07 la octava
+C 0x9F0F cuatro bits
+C 0x9F18 la forma
+C 0x9F22 el multiplicador
+C 0x9F2A en cuadros
+C 0x9F2F bit 4
+C 0x9F35 la posicion
+C 0x9F40 por dos
+C 0x9F46 por nueve
+C 0x9F4F mas la octava
+C 0x9F53 su sitio
+C 0x9F7B cinco bits
+C 0x9F81 WRTPSG
+C 0x9F8D catorce bytes por voz
+C 0x9FA2 si
+C 0x9FA4 la posicion
+C 0x83FB la otra
+C 0x94AD 0: uno
+C 0x9E90 DE como estaba
+C 0x9E94 HL = la rutina
+C 0x929B en cuanto una no
+C 0x9F8E b por catorce
+F 0x80BC w2
+F 0x80C6 w4
+F 0x80D4 w4
+F 0x80E2 w4
+F 0x8105 w3
+F 0x8111 w4
+F 0x8C76 18
+F 0x8D1A 4
+F 0x8D26 4
+F 0x8D72 2
+F 0x8D7E w1,1,w1,1
+F 0x8D90 8
+F 0x8DC8 w1,1,w1,1,w1,1
+F 0x8DFF w6
+F 0x8F24 w5
+F 0x9BEE w1,3
+F 0x9D94 8
+F 0x9E77 w5
+F 0x9FB0 9
